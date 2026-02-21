@@ -1,0 +1,37 @@
+SET SQL_SAFE_UPDATES = 0;
+UPDATE trip_income_bus_commission_bookings tibcb
+JOIN trip_incomes ti ON ti.id = tibcb.tripIncomeId
+JOIN trips t ON t.id = ti.tripId
+ 
+JOIN trip_incomes correct_ti
+JOIN trips correct_t
+    ON correct_t.id = correct_ti.tripId
+    AND correct_t.companyId = 'bb041e82-9a47-456e-a8e7-0e1a0f315bc5'
+    AND correct_t.deletedAt IS NULL
+ 
+SET tibcb.tripIncomeId = correct_ti.id
+ 
+WHERE tibcb.deletedAt IS NULL
+AND tibcb.bookingStatus = 'BOOKED'
+AND t.companyId = 'bb041e82-9a47-456e-a8e7-0e1a0f315bc5'
+ 
+-- current mapping wrong
+AND (
+        DATE(tibcb.journeyDate) < DATE(t.journeyStartDate)
+     OR DATE(tibcb.journeyDate) > DATE(t.journeyReturnDate)
+)
+ 
+-- correct trip match
+AND DATE(tibcb.journeyDate)
+    BETWEEN DATE(correct_t.journeyStartDate)
+        AND DATE(correct_t.journeyReturnDate)
+
+ 
+-- correct journeyType
+AND (
+        (DATE(tibcb.journeyDate) = DATE(correct_t.journeyStartDate)
+         AND correct_ti.journeyType = 'START')
+     OR
+        (DATE(tibcb.journeyDate) = DATE(correct_t.journeyReturnDate)
+         AND correct_ti.journeyType = 'RETURN')
+);
